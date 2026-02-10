@@ -1,5 +1,4 @@
-# TODO for Login Page Implementation
-
-- [x] Create Styles.css with light blue background, centered content, and white table background.
-- [x] Create LogIn.php with HTML form in a table for username and password, including PHP code to connect to 'hackeable' database and verify credentials.
-- [x] Test the login functionality by running a local PHP server and inserting a sample user into the database.
+- [x] Link Styles/LogIn.css to LogIn.html in the <head> section
+- [x] Add CSS styles to Styles/LogIn.css: set table width 400px, height 300px, border; set img width 100%, height 100%
+- [x] Update CSS: body background blue, table background white, center content
+- [x] Change body background to lighter blue, make table 5% larger (420px width, 315px height)

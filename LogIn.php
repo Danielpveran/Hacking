@@ -1,75 +1,102 @@
 <?php
+// Incluir archivo de configuración
+require_once 'config.php';
+
+// Iniciar sesión
 session_start();
 
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "hackeable";
-
-$conn = new mysqli($servername, $username, $password, $dbname);
-
-// Check connection
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-}
-
-// Handle form submission
-$message = "";
+// Verificar si el formulario fue enviado
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $user = $_POST['username'];
-    $pass = $_POST['password'];
-
-    // Prepare and execute query
-    $stmt = $conn->prepare("SELECT * FROM usuario WHERE nombre_usuario = ? AND contrasena = ?");
-    $stmt->bind_param("ss", $user, $pass);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-        $message = "Login successful!";
-        // You can redirect here, e.g., header("Location: dashboard.php");
-    } else {
-        $message = "Invalid username or password.";
+    $username = trim($_POST["username"]);
+    $password = trim($_POST["password"]);
+    
+    // Validar credenciales
+    if (!empty($username) && !empty($password)) {
+        // Consulta SQL para verificar las credenciales
+        $sql = "SELECT id, username, password FROM usuarios WHERE username = ?";
+        
+        if ($stmt = $conn->prepare($sql)) {
+            // Vincular variables a la declaración preparada
+            $stmt->bind_param("s", $param_username);
+            
+            // Establecer parámetros
+            $param_username = $username;
+            
+            // Ejecutar la declaración preparada
+            if ($stmt->execute()) {
+                // Almacenar el resultado
+                $stmt->store_result();
+                
+                // Verificar si el usuario existe
+                if ($stmt->num_rows == 1) {
+                    // Vincectar variables de resultado
+                    $stmt->bind_result($id, $username, $hashed_password);
+                    if ($stmt->fetch()) {
+                        if (password_verify($password, $hashed_password)) {
+                            // La contraseña es correcta, iniciar sesión
+                            session_start();
+                            
+                            // Almacenar datos en variables de sesión
+                            $_SESSION["loggedin"] = true;
+                            $_SESSION["id"] = $id;
+                            $_SESSION["username"] = $username;                            
+                            
+                            // Redirigir al usuario a la página de bienvenida
+                            header("location: welcome.php");
+                        } else {
+                            // Contraseña incorrecta
+                            $error = "La contraseña que has introducido no es válida.";
+                        }
+                    }
+                } else {
+                    // El usuario no existe
+                    $error = "No existe una cuenta con ese nombre de usuario.";
+                }
+            } else {
+                echo "¡Ups! Algo salió mal. Por favor, inténtalo de nuevo más tarde.";
+            }
+            // Cerrar declaración
+            $stmt->close();
+        }
     }
-
-    $stmt->close();
+    
+    // Cerrar conexión
+    $conn->close();
 }
-
-$conn->close();
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>LogIn</title>
-    <link rel="stylesheet" href="Styles/Styles.css">
+    <title>Iniciar Sesión</title>
+    <link rel="stylesheet" href="Styles/LogIn.css">
 </head>
 <body>
-    <div>
-        <img src="Candado.jfif" alt="Candado" style="width: 100px; height: 100px; display: block; margin: 0 auto 20px;">
-        <form method="post" action="">
-            <table>
-                <tr>
-                    <td colspan="2" style="text-align: center;"><h2>Iniciar Sesión</h2></td>
-                </tr>
-                <tr>
-                    <td>Usuario:</td>
-                    <td><input type="text" name="username" required></td>
-                </tr>
-                <tr>
-                    <td>Contraseña:</td>
-                    <td><input type="password" name="password" required></td>
-                </tr>
-                <tr>
-                    <td colspan="2" style="text-align: center;"><input type="submit" value="Iniciar Sesión"></td>
-                </tr>
-            </table>
+    <div class="wrapper">
+        <h2>Iniciar Sesión</h2>
+        <p>Por favor, completa tus credenciales para iniciar sesión.</p>
+        
+        <?php 
+        if (!empty($error)) {
+            echo '<div class="alert alert-danger">' . $error . '</div>';
+        }        
+        ?>
+        
+        <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>" method="post">
+            <div class="form-group">
+                <label>Usuario</label>
+                <input type="text" name="username" class="form-control" value="<?php echo isset($username) ? $username : ''; ?>">
+            </div>    
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" name="password" class="form-control">
+            </div>
+            <div class="form-group">
+                <input type="submit" class="btn btn-primary" value="Iniciar Sesión">
+            </div>
+            <p>¿No tienes una cuenta? <a href="register.php">Regístrate ahora</a>.</p>
         </form>
-        <?php if ($message): ?>
-            <p style="text-align: center; color: red;"><?php echo $message; ?></p>
-        <?php endif; ?>
-    </div>
+    </div>    
 </body>
 </html>
